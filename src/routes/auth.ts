@@ -253,43 +253,20 @@ authRouter.post('/login', async (req: AuthRequest, res) => {
             .from(departments)
             .where(eq(departments.code, 'IT'))
             .limit(1);
-          const [existingPrimary] = await db
-            .select()
-            .from(profiles)
-            .where(sql`lower(${profiles.email}) = 'hariahospital.it@gmail.com'`)
-            .limit(1);
-
-          if (existingPrimary) {
-            if (!existingPrimary.isActive) {
-              res.status(403).json({ error: 'Account is deactivated. Contact Hospital Administrator.' });
-              return;
-            }
-            await db
-              .update(profiles)
-              .set({
-                username: existingPrimary.username || 'superadmin',
-                roleId: superAdminRole.id,
-                lastLoginAt: new Date(),
-                updatedAt: new Date(),
-              })
-              .where(eq(profiles.id, existingPrimary.id));
-            profileId = existingPrimary.id;
-          } else {
-            const [created] = await db
-              .insert(profiles)
-              .values({
-                firebaseUid: `local-${crypto.randomUUID()}`,
-                username: 'superadmin',
-                email: 'hariahospital.it@gmail.com',
-                fullName: 'Super Administrator (IT)',
-                roleId: superAdminRole.id,
-                departmentId: itDept?.id ?? null,
-                isActive: true,
-                lastLoginAt: new Date(),
-              })
-              .returning({ id: profiles.id });
-            profileId = created.id;
-          }
+          const [created] = await db
+            .insert(profiles)
+            .values({
+              firebaseUid: `local-${crypto.randomUUID()}`,
+              username: 'superadmin',
+              email: 'hariahospital.it@gmail.com',
+              fullName: 'Super Administrator (IT)',
+              roleId: superAdminRole.id,
+              departmentId: itDept?.id ?? null,
+              isActive: true,
+              lastLoginAt: new Date(),
+            })
+            .returning({ id: profiles.id });
+          profileId = created.id;
         }
 
         const profile = await loadUserContextByProfileId(profileId);
